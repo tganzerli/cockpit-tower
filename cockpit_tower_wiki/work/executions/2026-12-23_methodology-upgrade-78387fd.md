@@ -73,6 +73,8 @@ cap: 120000
 
 Rodada 1 (contexto limpo, Sonnet): nenhum achado.
 
+Rodada 2 (só as correções; contexto limpo, Sonnet): 0 Important. Nenhum achado neste projeto.
+
 ## Open notes
 
 - Para comparar depois: o mesmo comando com `--since <data do merge>`. A data é a da **última** atividade da sessão, então
