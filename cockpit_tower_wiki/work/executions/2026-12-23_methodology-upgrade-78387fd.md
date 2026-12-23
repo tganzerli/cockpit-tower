@@ -30,14 +30,14 @@ related:
 - [x] (2) [main] Mesclar o diff do kit e resolver os conflitos.
 - [x] (3) [main] Atualizar o carimbo, o log e o índice; registrar a medição de antes.
 - [x] (4) [main] Rodar as verificações.
-- [ ] (5) [main] Revisão com contexto limpo e tratamento dos achados.
+- [x] (5) [main] Revisão com contexto limpo e tratamento dos achados.
 - [ ] (6) [main] Commit, push e PR. O merge espera o OK do dono.
 
 ## Activity (chronological)
 
 ### `2026-12-23 09:27` — passos 1 a 4
 - Trabalho feito em um clone separado, pela sessão do kit, sem tocar nas pastas em uso.
-- Medição de antes (sessões ativas desde 2026-10-22):
+- Medição de antes (sessões ativas desde 2026-10-22), com `--root` na pasta de trabalho do projeto, não no clone:
 
 ```
 $ python3 .claude/skills/work-audit/sessions.py --since 2026-10-22
@@ -71,7 +71,7 @@ cap: 120000
 
 ## Agent review
 
-Pendente.
+Rodada 1 (contexto limpo, Sonnet): nenhum achado.
 
 ## Open notes
 
