@@ -2,7 +2,7 @@
 title: Work Index
 type: index
 status: generated
-updated: 2026-11-11
+updated: 2026-12-23
 ---
 
 # Work Index
@@ -13,6 +13,8 @@ updated: 2026-11-11
 
 ## In progress (open / in_progress / future / paused)
 
+- 🚧 [[work/tasks/2026-12-23_methodology-upgrade-78387fd]] · `in_progress` · `methodology, tooling` [methodology, tooling]
+  — Metodologia atualizada do kit 5cff64d para 78387fd (executor por passo, papel implementer, um trabalho por sessão, medição de sessões). ↳ [plan](work/plans/2026-12-23_methodology-upgrade-78387fd) · [exec](work/executions/2026-12-23_methodology-upgrade-78387fd)
 - 🔧 [[work/tasks/2026-11-11_cockpit-pty-utf8-locale]] · `open` · `upstream-cockpit` [bugfix]
   — Helper withUtf8Locale no fork remote_pi (LANG UTF-8 nos terminais e tasks do macOS sem locale herdado), validado pelo Dock; issue #320 e PR #321 abertos upstream. ↳ [plan](work/plans/2026-11-11_cockpit-pty-utf8-locale) · [exec](work/executions/2026-11-11_cockpit-pty-utf8-locale)
 - 🔧 [[work/tasks/2026-10-24_phone-made-tab-close]] · `open` · `gateway, viewer` [ui]
