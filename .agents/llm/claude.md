@@ -16,8 +16,7 @@ When running as Claude Code:
 - **Edit** for surgical changes (preferred over `Write` on existing files — see `mandatory_planning_rule.md` §3 "punctual edits").
 - **Write** only for new files or a full rewrite.
 - **Bash** for git, find, grep, and the project's build/test CLI.
-- **Agent (Explore / read-only search)** for broad read-only sweeps (>3 queries) where you only need the conclusion, not the file dumps.
-- **Agent (Plan)** when the human asks for a new plan of medium/high complexity.
+- **Agent** with this project's roles (§3.1): `analyst` or `mechanic` for a search of more than about five reads where only the conclusion matters, `planner` for a plan of medium/high complexity. Prefer them to the built-in Explore and Plan agents: the role fixes the model and the output contract.
 
 ## 2. Parallel calls
 
@@ -25,9 +24,11 @@ Whenever tool calls are independent (multiple `Read`s, independent `Bash`es), em
 
 ## 3. Models — never switch mid-session
 
-**The prompt cache is keyed by the model.** Running `/model` in the middle of a session discards the cached prefix: the next request re-reads the entire history with no cache hit, at full input price and full latency. The same applies to changing the effort level, and to `opusplan` — which resolves to different models in plan vs. execution mode, so **every plan-mode toggle is a model switch that starts a fresh cache**. Convenient, and it keeps the whole cost.
+**The prompt cache is keyed by the model.** Running `/model` in the middle of a session discards the cached prefix: the next request re-reads the entire history with no cache hit, at full input price and full latency. The same applies to `opusplan` — which resolves to different models in plan vs. execution mode, so **every plan-mode toggle is a model switch that starts a fresh cache**. Convenient, and it keeps the whole cost.
 
-Choose the model **at the top of the session** and leave it there. When you need more capability mid-task, **dispatch a sub-agent** — it has its own context and its own cache, so the main thread's prefix is never reprocessed. That is the only way to buy capability without paying the switch.
+**Effort is different on recent models.** On Fable 5.1+, Opus 5.5+, Sonnet 5.5+ and Haiku 5.5, with a subscription or API key, changing the effort level keeps the cache by default; on older models it discards it. Exceptions (cloud providers, gateways, HIPAA): [Claude Code docs](https://code.claude.com/docs/en/prompt-caching), checked 2026-12-23. For a harder step on the same model, raise the effort before reaching for a sub-agent.
+
+Choose the model **at the top of the session** and leave it there. When you need a stronger model mid-task, **dispatch a sub-agent** — it has its own context and its own cache, so the main thread's prefix is never reprocessed. That is the only way to use another model without paying the switch.
 
 ### 3.1. Roles live in `.claude/agents/`
 
@@ -39,18 +40,27 @@ One file per role, each declaring `model:` in its frontmatter. The kit ships tem
 | §4.2.5 Analyses | `analyst` (N in parallel) | sub-agent |
 | §4.2.5 Broad sweep | `mechanic` | sub-agent |
 | §4.3 Plan | `planner` | sub-agent |
-| **§4.4 Execution** | — | **main thread** |
-| §4.4 Heavy or mechanical step | `planner` / `mechanic` | sub-agent |
+| **§4.4 Conducting the execution** (log, decisions, commits, gates) | — | **main thread** |
+| §4.4 Closed code step | `implementer` | sub-agent |
+| §4.4 Hard decision / mechanical step | `planner` / `mechanic` | sub-agent |
 | §4.4.1 Agent review (clean context) | `reviewer` | sub-agent |
 | §4.5 Wiki sync | `scribe` | sub-agent |
 
-**The execution is not delegated wholesale.** Its log is live and its gates need human confirmation in the moment — an isolated sub-agent does neither. What you delegate are discrete steps, in both directions: *up* for a step harder than the average, *down* for a mechanical one.
+**The execution is not delegated wholesale.** Its log is live and its gates need human confirmation in the moment — an isolated sub-agent does neither. What you delegate are discrete steps, by the executor plan §4.5 gave each one.
+
+**The plan gate also covers `implementer` and `mechanic`.** Project hooks run inside sub-agents ([hooks reference](https://code.claude.com/docs/en/hooks)), so `Edit`/`Write` stay blocked without an approved plan. The hook does not see files written through `Bash`, on the main thread or in a sub-agent.
 
 **Pin tiers, never version names.** A tier alias resolves to the current generation, so the file does not rot when a new model ships — and it does not become the fixed role→model table that METHODOLOGY §4.2 warns against. The role's tier is a floor: the main thread can override it per invocation when the specific work calls for it.
+
+**Effort per role is optional.** A role file also accepts `effort:` (`low` to `max`; levels depend on the model). Without it, a role on a different model from the session does not inherit the level picked there. The kit pins none: start from the model's default and set one only after comparing quality and cost on your own work.
 
 > Any concrete line-up written down **ages**. As a rough heuristic *at time of writing*: a top-tier reasoning tier for planning and task framing, a balanced tier for analysis, review and wiki drafting, a small/fast tier for mechanical sweeps.
 
 **The reviewer is a sub-agent for a reason beyond cost.** A fresh context is what keeps the author's reasoning out of the review, so never run the §4.4.1 review on the main thread, and pass it only the inputs the `reviewer` role lists. For a `high` tier change, Claude Code's built-in `/security-review` is a cheap extra pass worth adding.
+
+### 3.2. Session length costs more than the model
+
+Each request re-reads the whole session, so the biggest lever is a short one (METHODOLOGY §4.2, "One work per session"). Suggest `/clear` when a work closes and after a large plan is approved, before executing; only the human can run it. `/compact` is the fallback when the conversation holds something the files do not. Measure with `python3 .claude/skills/work-audit/sessions.py --since YYYY-MM-DD`.
 
 ## 4. Skills — native discovery
 
@@ -79,7 +89,7 @@ Claude Code keeps a user-scoped memory (`.claude/projects/.../memory/`). Use it 
 > A git branching rule ships in **core** (`.agents/rules/git_branching_rule.md`, `trigger: always_on`: single-repo `main`/`dev` + plan-gated `<type>/<work_id>__<scope>` ephemerals). The **monorepo module** replaces it at the same path with the multi-app topology. The branch-creation gate below applies whenever that rule is installed (it is, by default); only a project that deliberately removed the core branching rule skips it.
 
 - **Git via `Bash`** only. Do not invent non-standard flags.
-- **Before creating a branch** (per the branching rule), validate the rule's sequence: (1) does `cockpit_tower_wiki/work/plans/{work_id}.md` exist? (2) is it `status: approved`? (3) does the name `<type>/<work_id>__<scope>` match the syntax? If any fails: **stop and require the gate** — never invent a branch name.
+- **Before creating a branch** (per the branching rule), validate the rule's sequence: (1) does `cockpit_tower_wiki/work/plans/{work_id}.md` exist? (2) is it `status: approved`? (3) does the name match the rule's syntax (kit default: `<type>/<work_id>__<scope>`)? If any fails: **stop and require the gate** — never invent a branch name.
 - **Announce every git command** before running it; the human may interrupt.
 - **Destructive ops need in-the-moment human confirmation** (`[y/n]`): `push --force` (even `--with-lease`) on a permanent branch; `branch -D`; `push --delete` on any permanent branch; renaming a permanent branch. Do not batch multiple destructive ops without an intermediate confirmation.
 - **Never `git commit` on protected permanent branches** (e.g. `main`, `staging_*`) — those receive PRs only.

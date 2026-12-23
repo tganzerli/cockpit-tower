@@ -180,3 +180,8 @@ Instalação do kit agent-dev-methodology (core apenas) em um repositório vazio
 ## [2026-11-11] wiki-sync | 2026-11-11_cockpit-pty-utf8-locale | 1 page touched
 
 - `cockpit_tower_wiki/cross-cutting/upstream-contributions.md` (UPDATE) — contribuição #320/#321, nota sobre locale nos terminais, pod install sem LANG
+
+## [2026-12-23] methodology-update | 2026-12-23_methodology-upgrade-78387fd | kit 5cff64d → 78387fd
+
+- Cada passo do plano nomeia o executor; papel `implementer` novo; `mechanic` com `Edit`/`Write`; um trabalho por sessão (sugestão de `/clear`); `/work-audit --sessions` mede o consumo.
+- Adaptações locais mantidas. Detalhes e medição de antes em [[work/executions/2026-12-23_methodology-upgrade-78387fd]].

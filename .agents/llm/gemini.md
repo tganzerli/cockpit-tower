@@ -73,8 +73,9 @@ Just as Claude Code isolates context through role subagents in `.claude/agents/`
 | §4.2.5 Pre-plan analyses | `analyst` (N in parallel) | `flash` or `pro` | One discrete investigative question with verifiable `file:line` |
 | §4.2.5 Broad sweep | `mechanic` | `flash` or `flash_lite` | Mechanical sweeps and broad repo searches |
 | §4.3 Plan | `planner` | `pro` | Deep architectural reasoning and plan drafting |
-| **§4.4 Execution** | — | **main thread** | Interactive execution with live log and human gates |
-| §4.4 Heavy or mechanical step | `planner` / `mechanic` | `pro` / `flash_lite` | Delegating discrete isolated steps |
+| **§4.4 Conducting the execution** | — | **main thread** | Live log, decisions, commits and human gates |
+| §4.4 Closed code step | `implementer` | `flash` | One step with known files and a done-when command |
+| §4.4 Hard decision / mechanical step | `planner` / `mechanic` | `pro` / `flash_lite` | Delegating discrete isolated steps |
 | §4.4.1 Agent review | `reviewer` | `flash` (`pro` for tier `high`) | Clean-context review of the diff — never on the main thread |
 | §4.5 Wiki sync | `scribe` | `flash` or `pro` | Surgical drafting of knowledge pages |
 
@@ -127,7 +128,7 @@ The kit's `require-approved-plan.sh` speaks this protocol when the payload carri
 > A git branching rule ships in **core** (`.agents/rules/git_branching_rule.md`, `trigger: always_on`: single-repo `main`/`dev` + plan-gated `<type>/<work_id>__<scope>` ephemerals). The **monorepo module** replaces it at the same path with the multi-app topology. The branch-creation gate below applies whenever that rule is installed (it is, by default); only a project that deliberately removed the core branching rule skips it.
 
 - **Git via shell-out** (`!` in Gemini CLI). **Announce the command first** and wait for approval. Do not run multiple destructive ops in sequence without an intermediate confirmation.
-- **Before creating a branch** (per the branching rule), validate the rule's sequence: (1) `cockpit_tower_wiki/work/plans/{work_id}.md` exists? (2) `status: approved`? (3) name `<type>/<work_id>__<scope>` valid? If any fails: **stop and require the gate** — do not invent a name.
+- **Before creating a branch** (per the branching rule), validate the rule's sequence: (1) `cockpit_tower_wiki/work/plans/{work_id}.md` exists? (2) `status: approved`? (3) name matches the rule's syntax (kit default: `<type>/<work_id>__<scope>`)? If any fails: **stop and require the gate** — do not invent a name.
 - **Never `git commit` on protected permanent branches** (e.g. `main`, `staging_*`) — PRs only.
 - **`push --force` forbidden without `--with-lease`** on any branch.
 - **Host configuration** (branch protection, rulesets, required checks, merge settings, a bot's bypass): **never on your own initiative** — guide the human through the panel. With **explicit, per-task authorisation** you may use the API, and the branching rule's §9.1 obligations then apply: scoped, **recorded** from-what-to-what, and **read back** instead of trusting the write's exit code.
